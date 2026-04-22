@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>超级大乐透模拟器</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+body {
+  background: #f7f8fa;
+  padding: 15px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.app-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+.app-title {
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  color: #d81e3a;
+  margin-bottom: 15px;
+}
+.btn-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.btn {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: bold;
+  background: #d81e3a;
+  color: white;
+}
+.btn.gray {
+  background: #6c757d;
+}
+.num-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.num {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+}
+.num.red {
+  background: #d81e3a;
+  color: white;
+}
+.num.blue {
+  background: #3377ff;
+  color: white;
+}
+.result-info {
+  line-height: 1.7;
+  font-size: 15px;
+  margin: 10px 0;
+}
+.prize-money {
+  color: #d81e3a;
+  font-weight: bold;
+  font-size: 16px;
+}
+.history-box {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+.history-item {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.history-item:last-child {
+  border-bottom: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app-box">
+  <div class="app-title">🎲 超级大乐透模拟器</div>
+
+  <div class="btn-group">
+    <button class="btn" onclick="autoPick()">机选号码</button>
+    <button class="btn gray" onclick="openDraw()">开始开奖</button>
+  </div>
+
+  <div style="margin-bottom:10px">
+    <div style="font-weight:bold;margin-bottom:5px">你的号码</div>
+    <div id="yourFront" class="num-row"></div>
+    <div id="yourBack" class="num-row"></div>
+  </div>
+
+  <div id="resultArea" style="display:none">
+    <div style="font-weight:bold;margin-bottom:5px">开奖号码</div>
+    <div id="drawFront" class="num-row"></div>
+    <div id="drawBack" class="num-row"></div>
+
+    <div class="result-info">
+      <div>前区命中：<span id="hitFront">0</span> 个</div>
+      <div>后区命中：<span id="hitBack">0</span> 个</div>
+      <div>中奖等级：<span id="prizeLevel" style="font-weight:bold"></span></div>
+      <div class="prize-money">中奖金额：<span id="prizeMoney"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="app-box">
+  <div style="font-weight:bold;margin-bottom:10px">📜 历史记录</div>
+  <div id="historyList" class="history-box"></div>
+</div>
+
+<script>
+let yourF = [], yourB = []
+let historyList = []
+
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min
+}
+
+function getUnique(min, max, count) {
+  let arr = []
+  while (arr.length < count) {
+    let n = rand(min, max)
+    if (!arr.includes(n)) arr.push(n)
+  }
+  return arr.sort((a, b) => a - b)
+}
+
+function showNum(eleId, arr, cls) {
+  let dom = document.getElementById(eleId)
+  dom.innerHTML = ''
+  arr.forEach(n => {
+    let d = document.createElement('div')
+    d.className = 'num ' + cls
+    d.textContent = n
+    dom.appendChild(d)
+  })
+}
+
+function autoPick() {
+  yourF = getUnique(1, 35, 5)
+  yourB = getUnique(1, 12, 2)
+  showNum('yourFront', yourF, 'red')
+  showNum('yourBack', yourB, 'blue')
+  document.getElementById('resultArea').style.display = 'none'
+}
+
+function openDraw() {
+  if (yourF.length === 0) {
+    alert('请先机选号码')
+    return
+  }
+
+  let f = getUnique(1, 35, 5)
+  let b = getUnique(1, 12, 2)
+  showNum('drawFront', f, 'red')
+  showNum('drawBack', b, 'blue')
+
+  let hf = yourF.filter(x => f.includes(x)).length
+  let hb = yourB.filter(x => b.includes(x)).length
+
+  document.getElementById('hitFront').textContent = hf
+  document.getElementById('hitBack').textContent = hb
+  document.getElementById('resultArea').style.display = 'block'
+
+  let level, money
+  if (hf === 5 && hb === 2) {
+    level = '一等奖'
+    money = '10000000 元'
+  } else if (hf === 5 && hb === 1) {
+    level = '二等奖'
+    money = '500000 元'
+  } else if (hf === 5 && hb === 0) {
+    level = '三等奖'
+    money = '10000 元'
+  } else if (hf === 4 && hb === 2) {
+    level = '四等奖'
+    money = '3000 元'
+  } else if (hf === 4 && hb === 1) {
+    level = '五等奖'
+    money = '300 元'
+  } else if (hf === 3 && hb === 2) {
+    level = '六等奖'
+    money = '200 元'
+  } else if (hf === 4 && hb === 0) {
+    level = '七等奖'
+    money = '100 元'
+  } else if (
+    (hf === 2 && hb === 2) ||
+    (hf === 3 && hb === 1)
+  ) {
+    level = '八等奖'
+    money = '15 元'
+  } else if (
+    (hf === 3 && hb === 0) ||
+    (hf === 1 && hb === 2) ||
+    (hf === 2 && hb === 1)
+  ) {
+    level = '九等奖'
+    money = '5 元'
+  } else {
+    level = '未中奖'
+    money = '0 元'
+  }
+
+  document.getElementById('prizeLevel').textContent = level
+  document.getElementById('prizeMoney').textContent = money
+
+  let time = new Date().toLocaleTimeString()
+  let record = `
+【${time}】
+你的号码：${yourF} | ${yourB}
+开奖号码：${f} | ${b}
+命中：${hf}+${hb} | ${level} | ${money}
+`
+  historyList.unshift(record)
+  refreshHistory()
+}
+
+function refreshHistory() {
+  let dom = document.getElementById('historyList')
+  dom.innerHTML = ''
+  historyList.forEach(item => {
+    let div = document.createElement('div')
+    div.className = 'history-item'
+    div.innerText = item
+    dom.appendChild(div)
+  })
+}
+</script>
+</body>
+  </html>
